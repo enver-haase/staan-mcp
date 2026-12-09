@@ -26,7 +26,7 @@ const textResult = (text, isError = false) => ({
 async function staanSearch({ query, market, count, maxSnippets }) {
   const apiKey = process.env.STAAN_API_KEY;
   if (!apiKey) {
-    throw new Error("STAAN_API_KEY ist nicht gesetzt (Umgebungsvariable).");
+    throw new Error("STAAN_API_KEY environment variable is not set.");
   }
 
   const params = new URLSearchParams({ q: query, market: market || DEFAULT_MARKET });
@@ -44,7 +44,7 @@ async function staanSearch({ query, market, count, maxSnippets }) {
   if (!response.ok) {
     // Never echo request headers (they contain the key); body is the API's own error text.
     const body = (await response.text()).slice(0, 500);
-    throw new Error(`Staan API antwortete mit HTTP ${response.status}: ${body}`);
+    throw new Error(`Staan API responded with HTTP ${response.status}: ${body}`);
   }
 
   const data = await response.json();
@@ -53,10 +53,10 @@ async function staanSearch({ query, market, count, maxSnippets }) {
 }
 
 function formatResults(query, results) {
-  if (results.length === 0) return `Keine Ergebnisse für: ${query}`;
+  if (results.length === 0) return `No results for: ${query}`;
   return results
     .map((r, i) => {
-      const lines = [`${i + 1}. ${r.title ?? "(ohne Titel)"}`, `   URL: ${r.url ?? ""}`];
+      const lines = [`${i + 1}. ${r.title ?? "(untitled)"}`, `   URL: ${r.url ?? ""}`];
       if (r.snippet) lines.push(`   ${r.snippet}`);
       for (const extra of r.extra_snippets ?? []) {
         if (extra?.chunk) lines.push(`   > ${extra.chunk}`);
@@ -71,26 +71,26 @@ const server = new McpServer({ name: "staan", version: "0.1.0" });
 server.registerTool(
   "web_search",
   {
-    title: "Websuche (Staan, EU)",
+    title: "Web search (Staan, EU)",
     description:
-      "Sucht im Web über die Staan-API (europäischer Suchindex, Daten bleiben in der EU). " +
-      "Liefert Titel, URL und Textausschnitt je Treffer. Für mehr Inhalt pro Treffer max_snippets > 0 setzen " +
-      "(dann lädt Staan die Seiten und liefert die passendsten Abschnitte; kostet mehr). " +
-      "Um eine gefundene Seite vollständig zu lesen, danach ein Abruf-Werkzeug (z. B. webfetch) verwenden.",
+      "Searches the web via the Staan API (European search index; data stays in the EU). " +
+      "Returns title, URL and snippet for each result. For more content per result set max_snippets > 0 " +
+      "(Staan then fetches the pages and returns the most relevant passages; costs more). " +
+      "To read a result page in full, use a fetch tool (e.g. webfetch) afterwards.",
     inputSchema: {
-      query: z.string().min(1).describe("Suchanfrage"),
+      query: z.string().min(1).describe("Search query"),
       market: z
         .string()
         .optional()
-        .describe(`Sprache-Land-Paar, z. B. "de-de" oder "en-us" (Standard: ${DEFAULT_MARKET})`),
-      count: z.number().int().min(1).max(20).optional().describe("Anzahl Treffer (1-20, Standard 8)"),
+        .describe(`Language-country pair, e.g. "de-de" or "en-us" (default: ${DEFAULT_MARKET})`),
+      count: z.number().int().min(1).max(20).optional().describe("Number of results (1-20, default 8)"),
       max_snippets: z
         .number()
         .int()
         .min(0)
         .max(10)
         .optional()
-        .describe("Zusätzliche relevante Textabschnitte je Treffer (0 = aus, Standard 0)"),
+        .describe("Extra relevant passages per result (0 = off, default 0)"),
     },
   },
   async ({ query, market, count, max_snippets }) => {
@@ -103,8 +103,8 @@ server.registerTool(
       });
       return textResult(formatResults(query, results));
     } catch (error) {
-      const msg = error?.name === "TimeoutError" ? `Zeitüberschreitung nach ${TIMEOUT_MS} ms` : error.message;
-      return textResult(`Fehler bei der Staan-Suche: ${msg}`, true);
+      const msg = error?.name === "TimeoutError" ? `timed out after ${TIMEOUT_MS} ms` : error.message;
+      return textResult(`Staan search failed: ${msg}`, true);
     }
   }
 );
