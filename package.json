@@ -1,0 +1,15 @@
+{
+  "name": "staan-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Minimal MCP server for the Staan web search API (EU, Qwant index)",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}
